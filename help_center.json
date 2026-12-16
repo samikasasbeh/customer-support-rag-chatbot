@@ -1,0 +1,51 @@
+[
+  {
+    "id": "reset-password",
+    "title": "Reset your password",
+    "body": "On the sign-in page, choose Forgot password and enter your account email. Open the reset link in your inbox within 30 minutes.",
+    "category": "account",
+    "plan": null
+  },
+  {
+    "id": "change-account-email",
+    "title": "Change your account email",
+    "body": "Open Settings, then Profile. Enter your new email address and confirm it using the verification link sent to that address.",
+    "category": "account",
+    "plan": null
+  },
+  {
+    "id": "download-invoice",
+    "title": "Download an invoice",
+    "body": "Open Settings, then Billing, and select Invoices. Choose an invoice and select Download PDF.",
+    "category": "billing",
+    "plan": null
+  },
+  {
+    "id": "update-payment-method",
+    "title": "Update your payment method",
+    "body": "Workspace owners can open Settings, then Billing, and select Payment method to add a new card.",
+    "category": "billing",
+    "plan": null
+  },
+  {
+    "id": "invite-teammates",
+    "title": "Invite a teammate",
+    "body": "From Settings, open Members and select Invite. Enter your teammate's email address and choose a role. A workspace admin can resend pending invitations.",
+    "category": "onboarding",
+    "plan": null
+  },
+  {
+    "id": "basic-csv-export",
+    "title": "Export a report as CSV on Basic",
+    "body": "On the Basic plan, open one report and choose Export CSV. Export each report individually.",
+    "category": "troubleshooting",
+    "plan": "basic"
+  },
+  {
+    "id": "pro-csv-export",
+    "title": "Export reports in bulk as CSV on Pro",
+    "body": "On the Pro plan, open Reports, select multiple reports, then choose Export and Bulk CSV.",
+    "category": "troubleshooting",
+    "plan": "pro"
+  }
+]

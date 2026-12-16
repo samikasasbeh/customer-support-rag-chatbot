@@ -1,0 +1,7 @@
+[project]
+name = "customer-support-chatbot"
+version = "0.1.0"
+description = "A retrieval-augmented customer support chatbot practice project."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = []
