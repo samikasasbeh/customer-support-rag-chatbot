@@ -1,21 +1,21 @@
 # Customer Support RAG Chatbot
 
-A Python implementation of the Module 4 workflow for a fictional SaaS help center. Account and billing questions use the FAQ. Product support questions retrieve articles about onboarding and troubleshooting. The chatbot sends the question and relevant article text to a hosted language model and shows the cited source.
+A Python mini-project that uses retrieval-augmented generation (RAG) to answer questions about a fictional SaaS help center. Account and billing questions use the FAQ. Product support questions retrieve articles about onboarding and troubleshooting. The chatbot sends the question and relevant article text to a hosted language model and shows the cited source.
 
 ## Start here
 
-**For the guided lab, start with [STUDY.md](STUDY.md).** It follows one question through each call and return, shows how to run a single test and explains the five exercises. [PRACTICE.md](PRACTICE.md) pairs each of the 14 fictional articles with a question and a picture guide.
+Try one of the [sample questions](PRACTICE.md) to see how the chatbot uses its 14 fictional help articles. The [implementation walkthrough](STUDY.md) traces a question from routing to retrieval and the final reply.
 
 ![Example help-center picture guide](images/pro-csv-export.svg)
 
-**Open [support_chatbot.py](support_chatbot.py) in VS Code.** It is the main file. The functions follow the order and names in the Module 4 lab. Scroll to `main()` at the bottom to see how a question becomes a reply.
+Start at `main()` in [support_chatbot.py](support_chatbot.py) to follow how a question becomes a reply.
 
 | File | Purpose |
 | --- | --- |
-| [support_chatbot.py](support_chatbot.py) | Routing, the five lab exercises, retrieval, and the terminal entry point |
+| [support_chatbot.py](support_chatbot.py) | Question routing, article retrieval, prompt assembly, and the terminal entry point |
 | [utils.py](utils.py) | `generate_params_dict`, `format_query`, article ranking, and the real model call |
 | [help_center.json](help_center.json) | Sample help-center articles with a category and optional plan |
-| [test_chatbot.py](test_chatbot.py) | Checks for each exercise and the end-to-end workflow |
+| [test_chatbot.py](test_chatbot.py) | Checks for individual functions and the end-to-end workflow |
 
 ## Run the unit tests
 
@@ -44,7 +44,7 @@ export OPENAI_API_KEY
 .venv/bin/python support_chatbot.py "How do I download an invoice?"
 ```
 
-By default, OpenAI uses `gpt-5.4-mini`. To use the lab's Together AI backend, set `TOGETHER_API_KEY` instead and run the same Python command. That selects `Qwen/Qwen3.5-9B` by default. If both keys are present, OpenAI is selected. Use `OPENAI_MODEL` or `TOGETHER_MODEL` to choose another compatible model on that provider. [OpenAI setup](https://developers.openai.com/api/docs/quickstart) · [Together AI compatibility](https://docs.together.ai/docs/inference/openai-compatibility)
+By default, OpenAI uses `gpt-5.4-mini`. To use Together AI, set `TOGETHER_API_KEY` instead and run the same Python command. That selects `Qwen/Qwen3.5-9B` by default. If both keys are present, OpenAI is selected. Use `OPENAI_MODEL` or `TOGETHER_MODEL` to choose another compatible model on that provider. [OpenAI setup](https://developers.openai.com/api/docs/quickstart) · [Together AI compatibility](https://docs.together.ai/docs/inference/openai-compatibility)
 
 After setting a key, you can optionally run two live integration checks. These use billable model calls, normally two for the FAQ and four for the product question. The normal unit test command excludes them.
 
@@ -78,7 +78,7 @@ flowchart TD
     G -.->|Message with answer and source ID| M
 ```
 
-| Lab exercise | Function | What it returns |
+| Step | Function | What it returns |
 | --- | --- | --- |
 | 1. Route the request | `check_if_faq_or_product(query)` | `"FAQ"`, `"Product"`, or `None` |
 | 2. Prepare the FAQ answer | `query_on_faq(query, **kwargs)` | A dictionary containing the FAQ prompt and any optional settings |
@@ -86,14 +86,8 @@ flowchart TD
 | 4. Select generation settings | `get_params_for_task(task)` | A dictionary with `temperature` and `top_p` |
 | 5. Generate metadata | `generate_metadata_from_query(query)` | JSON text such as `{"category": "troubleshooting", "plan": "pro"}` |
 
-At setup, `generate_faq_layout(FAQ)` formats the stored account and billing articles as text for Exercise 2. The normal FAQ call passes only the query, so `kwargs` is empty. The Exercise 2 test also passes `temperature=0.2` and `max_tokens=60` to verify those settings reach the dictionary.
+At setup, `generate_faq_layout(FAQ)` formats the account and billing articles for the FAQ prompt. The normal FAQ call passes only the query, so `kwargs` is empty. The FAQ unit test passes `temperature=0.2` and `max_tokens=60` to check that optional settings reach the dictionary.
 
-On the product path, `query_on_products` calls Exercise 3 for the task label. It calls `get_relevant_products_from_query`, which uses Exercise 5, parses the metadata, and ranks articles after filtering by category and plan. Then it adds the article text to the prompt and uses the settings from Exercise 4. An unrelated question takes the fallback path.
+On the product path, `query_on_products` classifies the request as technical or creative. The retrieval function parses the query metadata, filters articles by category and plan, and ranks the matches. The product prompt includes those articles and uses the generation settings for the task. An unrelated question takes the fallback path.
 
-In `utils.py`, `get_model_client()` initializes the SDK client on the first request. `generate_params_dict()` prepares the arguments and `generate_with_single_input()` calls `client.chat.completions.create(...)`. The helper sends the lab’s `max_tokens` value as `max_completion_tokens` on OpenAI or `max_tokens` on Together AI. [OpenAI parameter reference](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create) · [Together AI parameter reference](https://docs.together.ai/reference/chat-completions)
-
-## Module 4 reference workflow
-
-This image shows the original clothing-store lab. The help-center implementation above uses the same routing and return flow with a different dataset.
-
-![Module 4 chatbot workflow with function parameters and return values](module-4-chatbot-workflow-parameters.png)
+In `utils.py`, `get_model_client()` initializes the SDK client on the first request. `generate_params_dict()` prepares the arguments and `generate_with_single_input()` calls `client.chat.completions.create(...)`. The helper sends the `max_tokens` value as `max_completion_tokens` on OpenAI or `max_tokens` on Together AI. [OpenAI parameter reference](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create) · [Together AI parameter reference](https://docs.together.ai/reference/chat-completions)
