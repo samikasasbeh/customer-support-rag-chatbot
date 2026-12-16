@@ -1,25 +1,24 @@
-"""Prompt helpers and a local simulator for the Module 4 workflow."""
+"""Prompt helpers, article ranking, and the real model call."""
 
 import json
+import os
 import re
+from functools import cache
+
+from openai import OpenAI
 
 
 NO_ANSWER = "I couldn't find that in the help center."
 
 IGNORE_WORDS = {
     "a", "an", "and", "can", "do", "for", "how", "i", "in", "is", "it",
+    "basic", "pro", "plan", "please", "me", "show", "from", "as",
     "my", "of", "on", "or", "the", "to", "what", "where", "with", "you", "your",
-}
-CATEGORY_TERMS = {
-    "billing": {"bill", "billing", "card", "invoice", "payment"},
-    "account": {"account", "login", "password", "profile", "sign"},
-    "onboarding": {"invite", "invitation", "member", "onboarding", "teammate"},
-    "troubleshooting": {"csv", "export", "report"},
 }
 
 
 def format_query(query: str) -> str:
-    """Put the original question on a line the simulator can read."""
+    """Keep the original question separate from the prompt instructions."""
     return f"Query JSON: {json.dumps(query, ensure_ascii=False)}"
 
 
@@ -29,8 +28,11 @@ def generate_params_dict(
     role: str = "user",
     top_p: float | None = None,
     max_tokens: int = 500,
-    model: str = "local-simulator",
+    model: str | None = None,
+    response_format: dict | None = None,
 ) -> dict:
+    """Package one request. The caller passes the returned dict as **params."""
+    # This step prepares the model arguments. The API call happens below.
     return {
         "prompt": prompt,
         "temperature": temperature,
@@ -38,19 +40,13 @@ def generate_params_dict(
         "top_p": top_p,
         "max_tokens": max_tokens,
         "model": model,
+        "response_format": response_format,
     }
 
 
 def _terms(text: str) -> set[str]:
     words = set(re.findall(r"[a-z0-9]+", text.casefold()))
     return {word.removesuffix("s") if len(word) > 4 else word for word in words - IGNORE_WORDS}
-
-
-def _metadata(query: str) -> dict:
-    terms = _terms(query)
-    category = next((name for name, signals in CATEGORY_TERMS.items() if terms & signals), None)
-    plan = next((name for name in ("basic", "pro") if name in terms), None)
-    return {"category": category, "plan": plan}
 
 
 def rank_articles(query: str, articles: list[dict]) -> list[dict]:
@@ -67,40 +63,69 @@ def rank_articles(query: str, articles: list[dict]) -> list[dict]:
     return [article for _, article in matches]
 
 
-def _read_prompt_line(prompt: str, prefix: str):
-    line = next((line for line in prompt.split("\n") if line.startswith(prefix)), None)
-    if line is None:
-        raise ValueError(f"Missing prompt line {prefix!r}")
-    return json.loads(line[len(prefix):])
+@cache
+def get_model_client() -> tuple[OpenAI, str]:
+    """Create the SDK client on the first request and reuse it afterward."""
+    if os.getenv("OPENAI_API_KEY"):
+        return OpenAI(base_url="https://api.openai.com/v1", timeout=30.0), "openai"
+    if key := os.getenv("TOGETHER_API_KEY"):
+        # Together hosts the lab's Qwen model and accepts the OpenAI client.
+        return OpenAI(api_key=key, base_url="https://api.together.ai/v1", timeout=30.0), "together"
+    raise RuntimeError("Set OPENAI_API_KEY or TOGETHER_API_KEY in this terminal before running the chatbot.")
 
 
-def generate_with_single_input(prompt: str, **_settings) -> dict:
-    """Simulate the lab's inference calls without an API key."""
-    task = prompt.partition("\n")[0]
-    query = _read_prompt_line(prompt, "Query JSON: ")
+def generate_with_single_input(
+    prompt: str,
+    temperature: float | None = None,
+    role: str = "user",
+    top_p: float | None = None,
+    max_tokens: int = 500,
+    model: str | None = None,
+    response_format: dict | None = None,
+) -> dict:
+    """Send one prompt to a hosted model and return its reply."""
+    client, provider = get_model_client()
+    options = {
+        key: value
+        for key, value in (("temperature", temperature), ("top_p", top_p), ("response_format", response_format))
+        if value is not None
+    }
+    if provider == "together":
+        model = model or os.getenv("TOGETHER_MODEL") or "Qwen/Qwen3.5-9B"
+        options["max_tokens"] = max_tokens
+        if model == "Qwen/Qwen3.5-9B":
+            options["extra_body"] = {"reasoning": {"enabled": False}}
+    else:
+        model = model or os.getenv("OPENAI_MODEL") or "gpt-5.4-mini"
+        # Map the lab's max_tokens argument to OpenAI's current API field.
+        options["max_completion_tokens"] = max_tokens
+        if model.startswith("gpt-5.4"):
+            options["reasoning_effort"] = "none"
+
+    # This line sends the real request and waits for the model's answer.
+    completion = client.chat.completions.create(
+        model=model,
+        messages=[{"role": role, "content": prompt}],
+        **options,
+    )
+    message = completion.choices[0].message
+    content = (message.content or "").strip()
+    if not content:
+        raise RuntimeError("The model returned no text. Check the model and output token limit.")
+
+    # Only report article IDs that were actually included in the answer prompt.
     source_ids = []
-    if task == "Task: route":
-        category = _metadata(query)["category"]
-        if category in {"account", "billing"}:
-            content = "FAQ"
-        elif category in {"onboarding", "troubleshooting"}:
-            content = "Product"
-        else:
-            content = "Other"
-    elif task == "Task: nature":
-        content = "creative" if _terms(query) & {"brainstorm", "draft", "suggest", "write"} else "technical"
-    elif task == "Task: metadata":
-        content = json.dumps(_metadata(query))
-    elif task in {"Task: answer FAQ", "Task: answer products"}:
-        articles = _read_prompt_line(prompt, "Context JSON: ")
-        matches = rank_articles(query, articles)
-        if matches:
-            content = matches[0]["body"]
-            source_ids = [matches[0]["id"]]
+    prefix = "Context JSON: "
+    context = next((line[len(prefix):] for line in prompt.split("\n") if line.startswith(prefix)), None)
+    if context is not None:
+        allowed_ids = {article["id"] for article in json.loads(context)}
+        cited_ids = re.findall(r"\[([a-z0-9-]+)\]", content)
+        # Reject the entire reply if even one citation is outside this prompt.
+        if cited_ids and all(source in allowed_ids for source in cited_ids):
+            source_ids = list(dict.fromkeys(cited_ids))
         else:
             content = NO_ANSWER
-    elif task == "Task: answer other":
+    elif prompt.startswith("Task: answer other\n"):
+        # An unrelated request has no evidence, so only the fallback is allowed.
         content = NO_ANSWER
-    else:
-        raise ValueError(f"Unknown simulator task {task!r}")
-    return {"role": "assistant", "content": content, "source_ids": source_ids}
+    return {"role": message.role, "content": content, "source_ids": source_ids}

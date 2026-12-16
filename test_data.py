@@ -26,3 +26,28 @@ class HelpCenterDataTests(unittest.TestCase):
                     self.assertTrue(article[field].strip())
                 self.assertIn(article["category"], {"account", "billing", "onboarding", "troubleshooting"})
                 self.assertIn(article["plan"], {None, "basic", "pro"})
+
+    def test_each_article_has_a_matching_picture_and_practice_question(self):
+        from xml.etree import ElementTree
+
+        folder = DATA_PATH.parent / "images"
+        catalog = (DATA_PATH.parent / "PRACTICE.md").read_text(encoding="utf-8")
+        self.assertEqual({p.stem for p in folder.glob("*.svg")}, {a["id"] for a in self.articles})
+        for article in self.articles:
+            with self.subTest(article=article["id"]):
+                name = article["id"] + ".svg"
+                root = ElementTree.parse(folder / name).getroot()
+                self.assertEqual(root.findtext("{*}title"), article["title"])
+                self.assertEqual(root.findtext("{*}desc"), article["body"])
+                self.assertIn(f"(images/{name})", catalog)
+
+    def test_faq_and_product_sets_cover_the_data_without_overlap(self):
+        from support_chatbot import FAQ, PRODUCT_ARTICLES, FAQ_LAYOUT
+
+        faq_ids = {row["id"] for row in FAQ}
+        product_ids = {row["id"] for row in PRODUCT_ARTICLES}
+        self.assertFalse(faq_ids & product_ids)
+        self.assertEqual(faq_ids | product_ids, {row["id"] for row in self.articles})
+        self.assertEqual(json.loads(FAQ_LAYOUT), FAQ)
+        self.assertTrue(all(row["category"] in {"account", "billing"} for row in FAQ))
+        self.assertTrue(all(row["category"] in {"onboarding", "troubleshooting"} for row in PRODUCT_ARTICLES))

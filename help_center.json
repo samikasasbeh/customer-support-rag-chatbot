@@ -47,5 +47,54 @@
     "body": "On the Pro plan, open Reports, select multiple reports, then choose Export and Bulk CSV.",
     "category": "troubleshooting",
     "plan": "pro"
+  },
+  {
+    "id": "sign-out-devices",
+    "title": "Sign out of all devices",
+    "body": "Open Settings and select Security. Under Active sessions, choose Sign out everywhere. Sign in again on the device you want to keep using.",
+    "category": "account",
+    "plan": null
+  },
+  {
+    "id": "cancel-subscription",
+    "title": "Cancel a subscription",
+    "body": "A workspace owner can open Settings, then Billing and select Manage subscription. Choose Cancel renewal. Access continues until the current billing period ends.",
+    "category": "billing",
+    "plan": null
+  },
+  {
+    "id": "create-workspace",
+    "title": "Create a workspace",
+    "body": "Open the workspace switcher and choose New workspace. Enter a workspace name, select a time zone and click Create.",
+    "category": "onboarding",
+    "plan": null
+  },
+  {
+    "id": "import-contacts",
+    "title": "Import contacts from CSV",
+    "body": "On the Contacts page, choose Import. Upload a CSV file with a column named Email. Check the preview and select Confirm import.",
+    "category": "onboarding",
+    "plan": null
+  },
+  {
+    "id": "restore-report",
+    "title": "Restore a deleted report",
+    "body": "Open Reports, then Trash. Select the deleted report and click Restore. Reports stay in Trash for 14 days.",
+    "category": "troubleshooting",
+    "plan": null
+  },
+  {
+    "id": "fix-notifications",
+    "title": "Fix missing notifications",
+    "body": "Open Settings and select Notifications. Turn on Email alerts, save your changes and check the spam folder for missed alerts.",
+    "category": "troubleshooting",
+    "plan": null
+  },
+  {
+    "id": "connect-calendar",
+    "title": "Connect a calendar",
+    "body": "Open Integrations and choose Calendar. Select Connect, choose your calendar account and approve access to sync upcoming events.",
+    "category": "onboarding",
+    "plan": "pro"
   }
 ]

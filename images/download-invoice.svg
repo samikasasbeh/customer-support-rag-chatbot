@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="370" viewBox="0 0 900 370" role="img" aria-labelledby="title detail">
+<title id="title">Download an invoice</title>
+<desc id="detail">Open Settings, then Billing, and select Invoices. Choose an invoice and select Download PDF.</desc>
+<rect width="900" height="370" rx="20" fill="#f3f5fa"/>
+<g font-family="Helvetica, Arial, sans-serif" fill="#15243c">
+<rect x="28" y="24" width="844" height="322" rx="15" fill="white" stroke="#d9e0ed"/>
+<circle cx="64" cy="58" r="7" fill="#176452"/>
+<text x="84" y="64" font-size="16" fill="#176452" font-weight="bold" letter-spacing="2">BILLING    /    ALL PLANS</text>
+<text x="839" y="64" text-anchor="end" font-family="monospace" font-size="15" fill="#566780">[download-invoice]</text>
+<text x="55" y="119" font-size="34" font-weight="bold">Download an invoice</text>
+<rect x="55" y="152" width="178" height="100" rx="10" fill="#dff6eb"/>
+<text x="144" y="187" font-size="16" text-anchor="middle" fill="#176452">01</text>
+<text x="144" y="220" font-size="17" font-weight="bold" text-anchor="middle" fill="#15243c">Settings</text>
+<path d="M240 202h12m-5-5 5 5-5 5" fill="none" stroke="#6b7990" stroke-width="2"/>
+<rect x="259" y="152" width="178" height="100" rx="10" fill="#dff6eb"/>
+<text x="348" y="187" font-size="16" text-anchor="middle" fill="#176452">02</text>
+<text x="348" y="220" font-size="17" font-weight="bold" text-anchor="middle" fill="#15243c">Billing</text>
+<path d="M444 202h12m-5-5 5 5-5 5" fill="none" stroke="#6b7990" stroke-width="2"/>
+<rect x="463" y="152" width="178" height="100" rx="10" fill="#dff6eb"/>
+<text x="552" y="187" font-size="16" text-anchor="middle" fill="#176452">03</text>
+<text x="552" y="220" font-size="17" font-weight="bold" text-anchor="middle" fill="#15243c">Invoices</text>
+<path d="M648 202h12m-5-5 5 5-5 5" fill="none" stroke="#6b7990" stroke-width="2"/>
+<rect x="667" y="152" width="178" height="100" rx="10" fill="#176452"/>
+<text x="756" y="187" font-size="16" text-anchor="middle" fill="white">04</text>
+<text x="756" y="220" font-size="17" font-weight="bold" text-anchor="middle" fill="white">Download PDF</text>
+<text x="55" y="306" font-size="21" fill="#176452">Select the invoice you need before downloading.</text>
+</g></svg>

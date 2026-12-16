@@ -1,7 +1,7 @@
 [project]
 name = "customer-support-chatbot"
 version = "0.1.0"
-description = "A local customer support chatbot that follows the Module 4 RAG workflow."
+description = "A customer support chatbot that follows the Module 4 RAG workflow."
 readme = "README.md"
 requires-python = ">=3.10"
-dependencies = []
+dependencies = ["openai>=2,<3"]

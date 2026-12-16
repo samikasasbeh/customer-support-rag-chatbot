@@ -1,0 +1,140 @@
+# Follow one question through the chatbot
+
+Start with [support_chatbot.py](support_chatbot.py) and keep [test_chatbot.py](test_chatbot.py) open beside it. In VS Code, press **⌘⇧V** to preview this file. You can follow the numbered steps even if your Markdown viewer doesn’t render Mermaid.
+
+## 1. Run the tests first
+
+In **Terminal → New Terminal**, make sure the folder contains `support_chatbot.py`. The commands below use the virtual environment in that folder. For a fresh checkout, follow the [setup instructions](README.md#run-it) first.
+
+```sh
+.venv/bin/python -m unittest -v
+```
+
+Look for **Ran 32 tests** and **OK**. A run with zero tests usually means the terminal is in the wrong folder. To focus on one part, run one line at a time.
+
+```sh
+.venv/bin/python -m unittest -v test_data
+.venv/bin/python -m unittest -v test_chatbot.ExerciseTests
+.venv/bin/python -m unittest -v test_chatbot.WorkflowTests
+.venv/bin/python -m unittest -v test_chatbot.LocalTests
+```
+
+A **FAIL** means a result differed from the expectation. An **ERROR** means an exception interrupted the test. Start at the last line of the first traceback. Save your Python file with **⌘S** before rerunning. Each command launches a new Python process and reads the saved file.
+
+The normal tests use sample HTTP replies in place of paid model calls. The real Python functions still build prompts, send requests through the SDK’s test transport, parse responses, retrieve articles, check citations and print output. These checks cover your code. Only a live run can show how a hosted model responds to your wording.
+
+## 2. Start with the simplest return value
+
+Run this one test and open the method with the same name in `test_chatbot.py`.
+
+```sh
+.venv/bin/python -m unittest -v test_chatbot.ExerciseTests.test_get_params_for_task_uses_the_lab_presets
+```
+
+The test calls `get_params_for_task("technical")`. Inside the function, `task` is the string `"technical"`. The dictionary lookup finds that key. The caller receives only its two settings.
+
+| Argument passed in | Dictionary returned |
+| --- | --- |
+| `"technical"` | `{"temperature": 0.2, "top_p": 0.3}` |
+| `"creative"` | `{"temperature": 1.0, "top_p": 0.9}` |
+| Any other label | `{"temperature": 0.5, "top_p": 0.5}` |
+
+These numbers come from the local Module 4 Exercise 4 checks. They are practice presets. Lower temperature concentrates probability on the most likely next words. Smaller top-p narrows the set of words the model can sample from. Here the technical setting aims for repeatable instructions, while the creative setting allows more variety.
+
+## 3. Inspect the FAQ without spending anything
+
+When Python imports the main file, it reads [help_center.json](help_center.json) and splits 14 records into 6 FAQ and 8 product articles. `generate_faq_layout(FAQ)` turns the FAQ list into one JSON string stored in `FAQ_LAYOUT`. This runs once when the module loads. It gives the model the written policies to consult.
+
+Paste this whole block into the terminal. It prints the actual prompt and settings, then exits before any API call.
+
+```sh
+.venv/bin/python - <<'PY'
+from support_chatbot import query_on_faq
+
+question = "How do I download an invoice?"
+params = query_on_faq(question, temperature=0.2, max_tokens=60)
+print(params["prompt"])
+print(params["temperature"], params["max_tokens"])
+PY
+```
+
+1. In `query_on_faq(query: str, **kwargs)`, Python puts the question in `query` and collects the extra named arguments as `kwargs = {"temperature": 0.2, "max_tokens": 60}`. A call with only the question gives `kwargs = {}`.
+2. `format_query(query)` converts the question to one JSON-quoted line. The final prompt contains instructions, the FAQ articles and that line. The words `Task: answer FAQ` are ordinary prompt text chosen for this project.
+3. `generate_params_dict(prompt, **kwargs)` unpacks the two settings into named arguments. It fills in defaults and returns a dictionary. In the example above, the last output is `0.2 60`.
+4. During a real chat, `answer_query` passes that dictionary back to `main`. Only then does `generate_with_single_input(**params)` send the final prompt. The earlier routing call decided which branch to take.
+
+![Illustrated invoice example](images/download-invoice.svg)
+
+## 4. Trace a product question
+
+Use **How do I export a CSV on the Pro plan?** Solid arrows show calls. Dashed arrows show values returning to the caller. Read from top to bottom. This example follows the technical branch.
+
+```mermaid
+sequenceDiagram
+    participant M as main
+    participant A as answer_query
+    participant R as check_if_faq_or_product
+    participant P as query_on_products
+    participant N as decide_task_nature
+    participant S as get_relevant_products_from_query
+    participant F as generate_metadata_from_query
+    participant U as utils / model
+    M->>A: answer_query(query)
+    A->>R: check_if_faq_or_product(query)
+    R->>U: 1. Routing prompt
+    U-->>R: message with Product
+    R-->>A: Product
+    A->>P: query_on_products(query)
+    P->>N: decide_task_nature(query)
+    N->>U: 2. Task prompt
+    U-->>N: message with technical
+    N-->>P: technical
+    P->>S: get_relevant_products_from_query(query, limit=3)
+    S->>F: generate_metadata_from_query(query)
+    F->>U: 3. Metadata prompt, JSON mode
+    U-->>F: message with JSON text
+    F-->>S: JSON text for troubleshooting and pro
+    S->>S: json.loads, filter, rank_articles(query, candidates)
+    S-->>P: list containing pro-csv-export
+    P->>P: generate_items_context(results) returns JSON text
+    P->>P: get_params_for_task(task) returns settings
+    P->>U: generate_params_dict(prompt, **settings)
+    U-->>P: params dictionary, no API call here
+    P-->>A: params
+    A-->>M: params
+    M->>U: 4. generate_with_single_input(**params)
+    U-->>M: content and source_ids
+    M->>M: print answer, source and picture path
+```
+
+The four numbered calls use the hosted model. Each starts by preparing a dictionary with `generate_params_dict`. The SDK sends the prompt inside `generate_with_single_input` in [utils.py](utils.py). Each call gets a new prompt for its specific job.
+
+The third call returns JSON text such as `'{"category":"troubleshooting","plan":"pro"}'`. Python turns it into a dictionary with `json.loads`. Filtering removes the Basic export article and the onboarding article about importing CSV files. Articles for all plans remain eligible. The ranker awards two points per matching title word and one per matching body word, after removing common words and normalizing simple plurals. The best three matches at most go into the answer prompt.
+
+![Illustrated Pro export example](images/pro-csv-export.svg)
+
+### Watch these values in VS Code
+
+1. Select the project's `.venv/bin/python` with **Python: Select Interpreter**. Open `support_chatbot.py` and click the gutter beside `task = decide_task_nature(query)` to set a breakpoint.
+2. With the VS Code Python extension, open **Testing**, configure **unittest**, select the project root and `test*.py`. Debug the test named `test_product_call_order_settings_and_exact_evidence`.
+3. Press **F10** to run one line and return to the caller. Inspect `task`, `results`, `context` and `settings` in **Variables**. Press **F11** on a function call to look inside it.
+
+The same test runs from the terminal without the debugger.
+
+```sh
+.venv/bin/python -m unittest -v test_chatbot.WorkflowTests.test_product_call_order_settings_and_exact_evidence
+```
+
+## 5. Rewrite one function at a time
+
+Keep this working folder as your reference. In a separate practice copy, rewrite one function, save it and run its test before moving on. Read each expected value before reading the implementation.
+
+| Order | Function to rewrite | Test method in `test_chatbot.ExerciseTests` |
+| --- | --- | --- |
+| 1 | `get_params_for_task(task: str) -> dict` | `test_get_params_for_task_uses_the_lab_presets` |
+| 2 | `query_on_faq(query: str, **kwargs) -> dict` | `test_faq_prompt_carries_the_question_articles_and_overrides` |
+| 3 | `check_if_faq_or_product(query: str) -> str or None` | `test_route_returns_the_branch_label` |
+| 4 | `decide_task_nature(query: str) -> str` | `test_decide_task_nature_returns_a_label` |
+| 5 | `generate_metadata_from_query(query: str) -> str` | `test_metadata_returns_json_text` |
+
+Finish by running the full suite. Then try the [practice questions](PRACTICE.md) and predict which article each one should cite. A valid citation means the article was present in the prompt. Read the article to check that it actually supports the answer.
