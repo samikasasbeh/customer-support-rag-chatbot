@@ -1,10 +1,10 @@
 # Customer Support RAG Chatbot
 
-A Python chatbot that answers account, billing and product questions from 14 fictional help articles. Each answer includes a source ID and a link to an illustrated guide. The same question can run through two retrieval strategies.
+A Python chatbot that answers account, billing and product questions from 14 fictional help articles. For a cited answer, the terminal shows the source ID and the path to its illustrated guide. The same question can run through two retrieval strategies.
 
 **Can a support team send less text to a model and still retrieve the right policy?** I tested that question by shortening two classification prompts, retrieving fewer FAQ articles and removing one hosted model call from product search.
 
-[Benchmark results](BENCHMARK.md) · [Workflow diagram](docs/workflow.svg) · [Code walkthrough](STUDY.md) · [Example questions and guides](PRACTICE.md)
+[Function workflow](#function-workflow) · [Detailed workflow](#workflow) · [Benchmark results](BENCHMARK.md) · [Code walkthrough](STUDY.md) · [Example questions and guides](PRACTICE.md)
 
 ## What changed
 
@@ -29,9 +29,64 @@ A Python chatbot that answers account, billing and product questions from 14 fic
 
 For example, when asked how to export a CSV on Pro, both modes retrieved [the Pro guide](images/pro-csv-export.svg). Simplified search also returned instructions for Basic. I kept standard mode as the default because its plan filter can prevent conflicting instructions from reaching the model.
 
+## Function workflow
+
+[The chatbot](support_chatbot.py) runs one mode with `main()`. [The comparison](compare.py) runs both modes with `compare_query_modes(query)`. Both use the same two calls. The flag `simplified` is `False` for standard retrieval and `True` for semantic search.
+
+```python
+params = answer_query(query, simplified=simplified)
+reply = generate_with_single_input(**params)
+```
+
+**Solid arrows are calls. Dashed arrows carry results back to the caller.** Follow the numbers for one request. At step 3, only the branch selected by the router runs.
+
+```mermaid
+flowchart TD
+    M["main() or<br/>compare_query_modes(query)"]
+    A["answer_query<br/>(query, simplified)"]
+    R["check_if_faq_or_product<br/>(query, simplified)"]
+    F["query_on_faq<br/>(query, simplified, **kwargs)"]
+    P["query_on_products<br/>(query, simplified)"]
+    G["generate_with_single_input<br/>(**params)"]
+    M -->|"1. Query + mode"| A
+    A -->|"2. Route"| R
+    R -.->|"label"| A
+    A -->|"3. FAQ"| F
+    F -.->|"params"| A
+    A -->|"3. Product"| P
+    P -.->|"params"| A
+    A -.->|"4. params"| M
+    M --->|"5. Send"| G
+    G -..->|"6. Reply"| M
+```
+
+For example, the router returns `"Product"` to `answer_query`. That function passes the **original question** to `query_on_products`. The branch returns a dictionary to `answer_query`, which hands it back to the caller. The caller unpacks it with `**params` to make the final model request. If the router returns `None`, `answer_query` builds fallback parameters directly. Blank questions skip the router and take the same fallback path.
+
+### What each function returns
+
+| Function call | Value returned to its caller |
+| --- | --- |
+| `check_if_faq_or_product(query, simplified)` | `"FAQ"`, `"Product"` or `None` goes back to `answer_query`. |
+| `generate_faq_layout(faq_records)` | A JSON string containing the supplied articles. Standard mode prepares all six once at startup. Simplified mode formats the two closest matches per question. |
+| `query_on_faq(query, simplified, **kwargs)` | A dictionary containing the FAQ prompt and model settings. Extra options such as `max_tokens=60` go into `kwargs`. |
+| `decide_task_nature(query, simplified)` | A task label such as `"technical"` or `"creative"` goes back to `query_on_products`. |
+| `generate_metadata_from_query(query)` | Standard product search receives JSON text such as `{"category": "troubleshooting", "plan": "pro"}`. Simplified search skips this call. |
+| `semantic_search(query, articles, limit=...)` | A ranked list of local MiniLM matches. Simplified mode requests two FAQ records or three product records. |
+| `get_relevant_products_from_query(query, simplified=simplified, limit=3)` | Up to three product records go back to `query_on_products`. |
+| `generate_items_context(results)` | The retrieved records as JSON text for the product prompt. |
+| `get_params_for_task(task)` | A dictionary with `temperature` and `top_p`. |
+| `query_on_products(query, simplified)` | A dictionary combining the product prompt, retrieved evidence and generation settings. |
+| `answer_query(query, simplified)` | The selected branch’s request dictionary, or a fallback request when there is no route. |
+| `generate_with_single_input(**params)` | A response dictionary with `role`, `content` and `source_ids`. The fallback has an empty source list. |
+| `compare_query_modes(query, rates=None)` | Two result dictionaries in a list, standard first. Each includes the answer, citations, model calls, token usage, elapsed time and trace steps. |
+
+In [utils.py](utils.py), `generate_params_dict(prompt, **settings)` packages the arguments locally. `generate_with_single_input(**params)` gets the cached client from `get_model_client()` and calls `client.chat.completions.create(...)`. The router and classifiers use that same helper for their own model requests.
+
+[Follow a Pro export question through both modes](STUDY.md#4-trace-a-product-question) · [See the detailed workflow](#workflow)
+
 ## Workflow
 
-The blue arrows show each function call. The green arrows show what returns to the caller. The final model call happens after `answer_query` returns the prompt and settings.
+The [full-size diagram](docs/workflow.svg) shows how the standard and simplified paths differ inside each branch. The blue arrows show each function call. The green arrows show what returns to the caller. The final model call happens after `answer_query` returns the prompt and settings.
 
 ![Function calls and return values in the FAQ, product and fallback branches](docs/workflow.svg)
 

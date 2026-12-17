@@ -69,55 +69,56 @@ PY
 
 ## 4. Trace a product question
 
-Use **How do I export a CSV on the Pro plan?** Solid arrows show calls. Dashed arrows show values returning to the caller. Read from top to bottom. This example follows the technical branch.
+Use **How do I export a CSV on the Pro plan?** Read the solid calls and dashed returns from top to bottom. The caller is `main()` for a single question or `compare_query_modes(query)` for a comparison. The latter runs this sequence once with `simplified=False` and once with `simplified=True`.
 
 ```mermaid
 sequenceDiagram
-    participant M as main
+    participant C as Caller
     participant A as answer_query
-    participant R as check_if_faq_or_product
+    participant R as Router
     participant P as query_on_products
-    participant N as decide_task_nature
-    participant S as get_relevant_products_from_query
-    participant F as generate_metadata_from_query
-    participant U as utils / model
-    M->>A: answer_query(query)
-    A->>R: check_if_faq_or_product(query)
+    participant S as Product search
+    participant U as Hosted model
+    C->>A: query, simplified
+    A->>R: query, simplified
     R->>U: 1. Routing prompt
-    U-->>R: message with Product
+    U-->>R: Product
     R-->>A: Product
-    A->>P: query_on_products(query)
-    P->>N: decide_task_nature(query)
-    N->>U: 2. Task prompt
-    U-->>N: message with technical
-    N-->>P: technical
-    P->>S: get_relevant_products_from_query(query, limit=3)
-    S->>F: generate_metadata_from_query(query)
-    F->>U: 3. Metadata prompt, JSON mode
-    U-->>F: message with JSON text
-    F-->>S: JSON text for troubleshooting and pro
-    S->>S: json.loads, filter, rank_articles(query, candidates)
-    S-->>P: list containing pro-csv-export
-    P->>P: generate_items_context(results) returns JSON text
-    P->>P: get_params_for_task(task) returns settings
-    P->>U: generate_params_dict(prompt, **settings)
-    U-->>P: params dictionary, no API call here
+    A->>P: query, simplified
+    P->>U: 2. Task prompt
+    U-->>P: technical
+    P->>S: query, simplified
+    alt Standard
+        S->>U: 3. Metadata prompt
+        U-->>S: troubleshooting, pro
+        S->>S: Filter and rank
+        S-->>P: Pro export guide
+    else Simplified
+        S->>S: Rank with MiniLM
+        S-->>P: Three guides
+    end
+    P->>P: Format context
+    P->>P: Select settings
+    P->>P: Build params
     P-->>A: params
-    A-->>M: params
-    M->>U: 4. generate_with_single_input(**params)
-    U-->>M: content and source_ids
-    M->>M: print answer, source and picture path
+    A-->>C: params
+    C->>U: generate_with_single_input(**params)
+    U-->>C: Answer and sources
 ```
 
-The four numbered calls use the hosted model. Each starts by preparing a dictionary with `generate_params_dict`. The SDK sends the prompt inside `generate_with_single_input` in [utils.py](utils.py). Each call gets a new prompt for its specific job.
+The router is `check_if_faq_or_product(query, simplified)`. The product branch calls `decide_task_nature(query, simplified)` and passes the original question to `get_relevant_products_from_query(query, simplified=simplified)`. The search limit defaults to three. Both modes ask the model to route the question, classify the task and write the answer. Standard mode adds a fourth request for metadata. In simplified mode the two classification prompts are shorter.
 
-The third call returns JSON text such as `'{"category":"troubleshooting","plan":"pro"}'`. Python turns it into a dictionary with `json.loads`. Filtering removes the Basic export article and the onboarding article about importing CSV files. Articles for all plans remain eligible. The ranker awards two points per matching title word and one per matching body word, after removing common words and normalizing simple plurals. The best three matches at most go into the answer prompt.
+**Standard retrieval.** `generate_metadata_from_query(query)` returns JSON text such as `'{"category":"troubleshooting","plan":"pro"}'`. Python turns it into a dictionary with `json.loads`. Filtering removes the Basic export guide and the onboarding guide about importing CSV files. Articles for all plans remain eligible. The ranker awards two points per matching title word and one per matching body word.
+
+**Simplified retrieval.** The search function calls `semantic_search(query, PRODUCT_ARTICLES, limit=3)` directly. This saves one hosted request. The Pro and Basic guides can both appear in the results. Look at the source IDs in the [benchmark](BENCHMARK.md) to see the tradeoff.
+
+**Final answer.** In both modes, `query_on_products` calls `generate_items_context(results)` for the evidence and `get_params_for_task(task)` for the settings. It calls `generate_params_dict(prompt, **settings)` locally and sends the result back through `answer_query`. The caller runs `generate_with_single_input(**params)` to get the checked answer and source IDs. The terminal prints the matching guide path. The comparison records usage and timing for each mode.
 
 ![Illustrated Pro export example](images/pro-csv-export.svg)
 
 ### Watch these values in VS Code
 
-1. Select the project's `.venv/bin/python` with **Python: Select Interpreter**. Open `support_chatbot.py` and click the gutter beside `task = decide_task_nature(query)` to set a breakpoint.
+1. Select the project's `.venv/bin/python` with **Python: Select Interpreter**. Open `support_chatbot.py` and click the gutter beside `task = decide_task_nature(query, simplified)` to set a breakpoint.
 2. With the VS Code Python extension, open **Testing**, configure **unittest**, select the project root and `test*.py`. Debug the test named `test_product_call_order_settings_and_exact_evidence`.
 3. Press **F10** to run one line and return to the caller. Inspect `task`, `results`, `context` and `settings` in **Variables**. Press **F11** on a function call to look inside it.
 
