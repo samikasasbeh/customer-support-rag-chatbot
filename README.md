@@ -1,93 +1,95 @@
 # Customer Support RAG Chatbot
 
-A Python mini-project that uses retrieval-augmented generation (RAG) to answer questions about a fictional SaaS help center. Account and billing questions use the FAQ. Product support questions retrieve articles about onboarding and troubleshooting. The chatbot sends the question and relevant article text to a hosted language model and shows the cited source.
+A Python chatbot that answers account, billing and product questions from 14 fictional help articles. Each answer includes a source ID and a link to an illustrated guide. The same question can run through two retrieval strategies.
 
-## Start here
+**Can a support team send less text to a model and still retrieve the right policy?** I tested that question by shortening two classification prompts, retrieving fewer FAQ articles and removing one hosted model call from product search.
 
-Try one of the [sample questions](PRACTICE.md) to see how the chatbot uses its 14 fictional help articles. The [implementation walkthrough](STUDY.md) traces a question from routing to retrieval and the final reply.
+[Benchmark results](BENCHMARK.md) · [Workflow diagram](docs/workflow.svg) · [Code walkthrough](STUDY.md) · [Example questions and guides](PRACTICE.md)
 
-![Example help-center picture guide](images/pro-csv-export.svg)
+## What changed
 
-Start at `main()` in [support_chatbot.py](support_chatbot.py) to follow how a question becomes a reply.
+| Step | Standard (default) | Simplified |
+| --- | --- | --- |
+| Route the question | Instructions and examples | Short label definitions |
+| Answer an FAQ | Send all six FAQ articles | Send the two closest matches |
+| Classify a product request | Examples for technical and creative tasks | Short definitions |
+| Find product articles | Ask the model for category and plan, filter locally, then rank by matching words | Rank all product articles by similarity using local MiniLM embeddings |
+| Hosted requests | 2 for FAQ, 4 for product | 2 for FAQ, 3 for product |
 
-| File | Purpose |
-| --- | --- |
-| [support_chatbot.py](support_chatbot.py) | Question routing, article retrieval, prompt assembly, and the terminal entry point |
-| [utils.py](utils.py) | `generate_params_dict`, `format_query`, article ranking, and the real model call |
-| [help_center.json](help_center.json) | Sample help-center articles with a category and optional plan |
-| [test_chatbot.py](test_chatbot.py) | Checks for individual functions and the end-to-end workflow |
+## Results on 14 questions
 
-## Run the unit tests
+| Measure | Standard | Simplified |
+| --- | ---: | ---: |
+| Prompt text tokens | 5,900 | 3,932 |
+| Planned hosted requests | 44 | 36 |
+| Expected article in the prompt | 14/14 | 14/14 |
+| Plan-specific questions with another plan also in context | 0/3 | 2/3 |
 
-With the project environment installed, open the project folder in VS Code and select **Terminal → New Terminal**.
+**The simplified path used 33.4% fewer prompt tokens.** The largest reduction came from the FAQ branch. The [reproducible benchmark](BENCHMARK.md) holds routing decisions fixed and runs the actual retrieval and prompt-building code. It measures text sent as input. Live bills, generated answers and response times require separate measurements.
 
-```sh
-.venv/bin/python -m unittest -v
-```
+For example, when asked how to export a CSV on Pro, both modes retrieved [the Pro guide](images/pro-csv-export.svg). Simplified search also returned instructions for Basic. I kept standard mode as the default because its plan filter can prevent conflicting instructions from reaching the model.
 
-Expect 32 tests and **OK**. The suite supplies test HTTP responses and needs no API key. It checks data, pictures, request bodies, filters, ranking, citations, error handling and terminal output.
+## Workflow
 
-## Run it
+The blue arrows show each function call. The green arrows show what returns to the caller. The final model call happens after `answer_query` returns the prompt and settings.
 
-From the project folder, use Python 3.10 or later and install the OpenAI SDK.
+![Function calls and return values in the FAQ, product and fallback branches](docs/workflow.svg)
+
+## Setup
+
+Use Python 3.10 or later. Run the scripts from the checkout so they can read the JSON articles and local images. These commands work in a macOS or Linux terminal.
 
 ```sh
 python3 -m venv .venv
-.venv/bin/python -m pip install 'openai>=2,<3'
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m unittest -v
 ```
 
-For OpenAI, set `OPENAI_API_KEY` in your VS Code terminal. On macOS with zsh, the following command prompts for the key without displaying what you type.
+The 42 tests use an HTTP test transport and fixed vectors where appropriate. They require no API key or model downloads. To test real local semantic retrieval without spending API credits, run the benchmark.
+
+```sh
+python benchmark.py
+```
+
+The first benchmark downloads the [MiniLM encoder](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) and the [tiktoken](https://github.com/openai/tiktoken) encoding. Later runs reuse cached files. The [14 labeled cases](evaluation.json) are separate from the [help articles](help_center.json).
+
+## Ask a question
+
+Set `OPENAI_API_KEY` or `TOGETHER_API_KEY` in your terminal. Each live command can incur provider charges. On macOS with zsh, the first two lines below prompt for an OpenAI key without echoing it.
 
 ```sh
 read -rs "OPENAI_API_KEY?OpenAI API key: "
 export OPENAI_API_KEY
-.venv/bin/python support_chatbot.py "How do I download an invoice?"
+python support_chatbot.py "How do I download an invoice?"
+python support_chatbot.py --simplified "How do I export a CSV on Pro?"
 ```
 
-By default, OpenAI uses `gpt-5.4-mini`. To use Together AI, set `TOGETHER_API_KEY` instead and run the same Python command. That selects `Qwen/Qwen3.5-9B` by default. If both keys are present, OpenAI is selected. Use `OPENAI_MODEL` or `TOGETHER_MODEL` to choose another compatible model on that provider. [OpenAI setup](https://developers.openai.com/api/docs/quickstart) · [Together AI compatibility](https://docs.together.ai/docs/inference/openai-compatibility)
+OpenAI takes precedence if both keys are present. The configured defaults are `gpt-5.4-mini` for OpenAI and `Qwen/Qwen3.5-9B` for Together. Use `OPENAI_MODEL` or `TOGETHER_MODEL` to select a compatible model. The optional command `python -m unittest -v live_checks` runs two paid integration checks.
 
-After setting a key, you can optionally run two live integration checks. These use billable model calls, normally two for the FAQ and four for the product question. The normal unit test command excludes them.
+## Compare live runs
 
 ```sh
-.venv/bin/python -m unittest -v live_checks
+python compare.py "How do I export a CSV on Pro?"
 ```
 
-When the answer cites a valid source, the terminal shows the source ID and a local picture path. Open that path in VS Code to view the steps. The model receives text only. Retrieval uses keyword overlap and metadata filters. It can miss synonyms. A citation check verifies that an ID was included in the prompt, so review the underlying article for factual accuracy.
+This runs the question twice, standard first. A product question normally makes seven hosted requests in total. The JSON output includes both answers, cited sources, elapsed milliseconds, model call counts and each request’s OpenTelemetry trace. Each step names its parent and lists its duration. Model steps also show the provider’s input and output token counts when available.
 
-## Function workflow
+- The timer excludes one-time model loading and article indexing. Nested step durations overlap. Use `elapsed_ms` for the whole request.
+- To estimate cost, append `--rates INPUT OUTPUT` with your provider’s prices in USD per million tokens. Missing rates or usage produce `null`. The estimate assumes flat prices and excludes discounts.
+- Run multiple trials before drawing conclusions about latency. The two live calls can route differently. Use [the controlled benchmark](BENCHMARK.md) to isolate prompt and retrieval changes.
 
-`main()` passes the customer’s question to `answer_query(query)`. That function runs the router and waits for its label. It sends the original question to the selected branch and gets back a dictionary of generation arguments. Then `main()` calls `generate_with_single_input(**params)` and displays the returned message.
+## Read the code
 
-```mermaid
-flowchart TD
-    M["main()"]
-    A["answer_query(query)"]
-    R["check_if_faq_or_product(query)"]
-    F["query_on_faq(query, **kwargs)"]
-    P["query_on_products(query)"]
-    G["generate_with_single_input(**params)"]
-    M -->|Question| A
-    A -->|Question| R
-    R -.->|FAQ, Product, or None| A
-    A -->|Original question if FAQ| F
-    A -->|Original question if Product| P
-    F -.->|FAQ prompt and settings| A
-    P -.->|Product prompt and settings| A
-    A -.->|Parameters for the final model call| M
-    M -->|Unpack the parameters| G
-    G -.->|Message with answer and source ID| M
-```
+| File | Purpose |
+| --- | --- |
+| [support_chatbot.py](support_chatbot.py) | Entry point, routing, retrieval, generation settings and prompt construction |
+| [utils.py](utils.py) | Hosted model client, keyword ranking, citation checks and per-call token usage |
+| [semantic_search.py](semantic_search.py) | Local embeddings and cosine similarity |
+| [benchmark.py](benchmark.py) | Repeatable comparison using fixed labels |
+| [compare.py](compare.py) | Live comparisons and in-memory traces |
+| [test_compare.py](test_compare.py) | Checks prompt size, branching, trace structure, token accounting and failure handling |
 
-| Step | Function | What it returns |
-| --- | --- | --- |
-| 1. Route the request | `check_if_faq_or_product(query)` | `"FAQ"`, `"Product"`, or `None` |
-| 2. Prepare the FAQ answer | `query_on_faq(query, **kwargs)` | A dictionary containing the FAQ prompt and any optional settings |
-| 3. Determine task nature | `decide_task_nature(query)` | `"technical"` for lookups or how-to questions, or `"creative"` for drafting |
-| 4. Select generation settings | `get_params_for_task(task)` | A dictionary with `temperature` and `top_p` |
-| 5. Generate metadata | `generate_metadata_from_query(query)` | JSON text such as `{"category": "troubleshooting", "plan": "pro"}` |
+A cited ID must occur in the supplied context. That check alone cannot establish that the answer is correct. Semantic search also returns the nearest articles when none are a good match. Review the cited text and test unsupported questions before using this approach with real customers.
 
-At setup, `generate_faq_layout(FAQ)` formats the account and billing articles for the FAQ prompt. The normal FAQ call passes only the query, so `kwargs` is empty. The FAQ unit test passes `temperature=0.2` and `max_tokens=60` to check that optional settings reach the dictionary.
-
-On the product path, `query_on_products` classifies the request as technical or creative. The retrieval function parses the query metadata, filters articles by category and plan, and ranks the matches. The product prompt includes those articles and uses the generation settings for the task. An unrelated question takes the fallback path.
-
-In `utils.py`, `get_model_client()` initializes the SDK client on the first request. `generate_params_dict()` prepares the arguments and `generate_with_single_input()` calls `client.chat.completions.create(...)`. The helper sends the `max_tokens` value as `max_completion_tokens` on OpenAI or `max_tokens` on Together AI. [OpenAI parameter reference](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create) · [Together AI parameter reference](https://docs.together.ai/reference/chat-completions)
+For a separate demonstration of trace inspection and failure diagnosis in Phoenix, see [Tracing a RAG Pipeline](https://github.com/samikasasbeh/rag-pipeline-tracing).

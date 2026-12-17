@@ -1,0 +1,8 @@
+# Run scripts from this checkout so the JSON articles and images stay beside them.
+openai>=2,<3
+numpy>=1.26,<3
+onnxruntime>=1.20,<2
+tokenizers>=0.21,<1
+huggingface-hub>=0.30,<2
+opentelemetry-sdk>=1.30,<2
+tiktoken>=0.9,<1

@@ -1,0 +1,16 @@
+[
+  {"question":"How long does my password reset link last?", "route":"FAQ", "source":"reset-password"},
+  {"question":"Where do I change my account email?", "route":"FAQ", "source":"change-account-email"},
+  {"question":"How do I download an invoice?", "route":"FAQ", "source":"download-invoice"},
+  {"question":"Who can add a new payment card?", "route":"FAQ", "source":"update-payment-method"},
+  {"question":"How can I sign out of all devices?", "route":"FAQ", "source":"sign-out-devices"},
+  {"question":"When does my access end if I cancel?", "route":"FAQ", "source":"cancel-subscription"},
+  {"question":"Draft an invitation for my teammate.", "route":"Product", "task":"creative", "category":"onboarding", "plan":null, "source":"invite-teammates"},
+  {"question":"How do I export a CSV on Basic?", "route":"Product", "task":"technical", "category":"troubleshooting", "plan":"basic", "source":"basic-csv-export"},
+  {"question":"How do I export a CSV on Pro?", "route":"Product", "task":"technical", "category":"troubleshooting", "plan":"pro", "source":"pro-csv-export"},
+  {"question":"How do I create a workspace?", "route":"Product", "task":"technical", "category":"onboarding", "plan":null, "source":"create-workspace"},
+  {"question":"Which CSV column do I need to import contacts?", "route":"Product", "task":"technical", "category":"onboarding", "plan":null, "source":"import-contacts"},
+  {"question":"Can I restore a deleted report?", "route":"Product", "task":"technical", "category":"troubleshooting", "plan":null, "source":"restore-report"},
+  {"question":"How do I fix missing notifications?", "route":"Product", "task":"technical", "category":"troubleshooting", "plan":null, "source":"fix-notifications"},
+  {"question":"How do I connect a calendar on Pro?", "route":"Product", "task":"technical", "category":"onboarding", "plan":"pro", "source":"connect-calendar"}
+]

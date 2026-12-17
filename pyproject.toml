@@ -1,7 +1,10 @@
 [project]
 name = "customer-support-chatbot"
-version = "0.1.0"
-description = "A customer support chatbot that follows the Module 4 RAG workflow."
+version = "0.2.0"
+description = "Compare filtered and semantic retrieval in a support chatbot."
 readme = "README.md"
 requires-python = ">=3.10"
-dependencies = ["openai>=2,<3"]
+dynamic = ["dependencies"]
+
+[tool.setuptools.dynamic]
+dependencies = {file = ["requirements.txt"]}

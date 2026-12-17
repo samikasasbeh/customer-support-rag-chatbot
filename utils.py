@@ -3,9 +3,21 @@
 import json
 import os
 import re
+from contextlib import nullcontext
+from contextvars import ContextVar
 from functools import cache
 
 from openai import OpenAI
+
+
+# compare.py installs a tracer for one comparison. Regular chat needs no collector.
+active_tracer = ContextVar("active_tracer", default=None)
+
+
+def trace_step(name: str):
+    """Time one operation when tracing is enabled. Otherwise do nothing."""
+    tracer = active_tracer.get()
+    return tracer.start_as_current_span(name) if tracer else nullcontext()
 
 
 NO_ANSWER = "I couldn't find that in the help center."
@@ -69,7 +81,7 @@ def get_model_client() -> tuple[OpenAI, str]:
     if os.getenv("OPENAI_API_KEY"):
         return OpenAI(base_url="https://api.openai.com/v1", timeout=30.0), "openai"
     if key := os.getenv("TOGETHER_API_KEY"):
-        # Together hosts the lab's Qwen model and accepts the OpenAI client.
+        # Together hosts the Qwen model and accepts the OpenAI client.
         return OpenAI(api_key=key, base_url="https://api.together.ai/v1", timeout=30.0), "together"
     raise RuntimeError("Set OPENAI_API_KEY or TOGETHER_API_KEY in this terminal before running the chatbot.")
 
@@ -97,17 +109,30 @@ def generate_with_single_input(
             options["extra_body"] = {"reasoning": {"enabled": False}}
     else:
         model = model or os.getenv("OPENAI_MODEL") or "gpt-5.4-mini"
-        # Map the lab's max_tokens argument to OpenAI's current API field.
+        # Map the max_tokens argument to OpenAI's current API field.
         options["max_completion_tokens"] = max_tokens
         if model.startswith("gpt-5.4"):
             options["reasoning_effort"] = "none"
 
-    # This line sends the real request and waits for the model's answer.
-    completion = client.chat.completions.create(
-        model=model,
-        messages=[{"role": role, "content": prompt}],
-        **options,
-    )
+    # The first line is our fixed task name. Customer text stays out of these spans.
+    step = prompt.partition("\n")[0].removeprefix("Task: ")
+    if step not in {"route", "nature", "metadata", "answer FAQ", "answer products", "answer other"}:
+        step = "request"
+    with trace_step("model." + step.replace(" ", "_")) as span:
+        completion = client.chat.completions.create(
+            model=model,
+            messages=[{"role": role, "content": prompt}],
+            **options,
+        )
+        if span is not None:
+            span.set_attribute("model", model)
+            # Missing usage stays unknown. Never report a missing value as zero.
+            usage = completion.usage
+            if usage is not None:
+                if usage.prompt_tokens is not None:
+                    span.set_attribute("input_tokens", usage.prompt_tokens)
+                if usage.completion_tokens is not None:
+                    span.set_attribute("output_tokens", usage.completion_tokens)
     message = completion.choices[0].message
     content = (message.content or "").strip()
     if not content:

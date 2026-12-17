@@ -1,0 +1,131 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="1986" viewBox="0 0 1120 1986" role="img" aria-labelledby="title description">
+<title id="title">Standard and simplified customer support RAG workflows</title>
+<desc id="description">The caller requests a prompt and settings from answer_query. A router returns FAQ, Product or None. Standard FAQ uses six articles and simplified FAQ uses two. Standard product retrieval uses model-generated filters and word overlap. Simplified retrieval uses MiniLM and skips a model call. The caller passes the returned parameters to the final hosted model to get an answer and source IDs.</desc>
+<defs><style>text { font-family: Helvetica, Arial, sans-serif } .code { font-family: Menlo, Consolas, monospace }</style></defs>
+<rect x="0" y="0" width="1120" height="1986" rx="23" fill="#F3F6FB" stroke="none" stroke-width="1.5"/>
+<rect x="0" y="0" width="1120" height="143" rx="22" fill="#12243C" stroke="none" stroke-width="1.5"/>
+<rect x="0" y="76" width="1120" height="67" rx="0" fill="#12243C" stroke="none" stroke-width="1.5"/>
+<text x="44" y="49" font-size="18" fill="#90E3D0" class="plain" font-weight="700" text-anchor="start" letter-spacing="1.6">CUSTOMER SUPPORT   /   RAG</text>
+<text x="42" y="105" font-size="43" fill="#FFFFFF" class="plain" font-weight="700" text-anchor="start" letter-spacing="0">One request, two retrieval modes</text>
+<path d="M830 47L884 47" fill="none" stroke="#B3C4FF" stroke-width="3"/>
+<path d="M884 40L897 47L884 54Z" fill="#B3C4FF"/>
+<text x="916" y="54" font-size="21" fill="#FFFFFF" class="plain" font-weight="700" text-anchor="start" letter-spacing="0">Function call</text>
+<path d="M897 93L843 93" fill="none" stroke="#8EE6D2" stroke-width="3" stroke-dasharray="7 6"/>
+<path d="M843 86L830 93L843 100Z" fill="#8EE6D2"/>
+<text x="916" y="100" font-size="21" fill="#FFFFFF" class="plain" font-weight="700" text-anchor="start" letter-spacing="0">Return value</text>
+<text x="43" y="195" font-size="26" fill="#142943" class="code" font-weight="700" text-anchor="start" letter-spacing="0">main()</text>
+<text x="154" y="195" font-size="22" fill="#4B607C" class="plain" font-weight="400" text-anchor="start" letter-spacing="0">or</text>
+<text x="194" y="195" font-size="26" fill="#142943" class="code" font-weight="700" text-anchor="start" letter-spacing="0">compare_query_modes(query)</text>
+<text x="44" y="231" font-size="23" fill="#354C69" class="plain" font-weight="400" text-anchor="start" letter-spacing="0">Run a question in one mode or compare the same question in both.</text>
+<path d="M64 258L64 1800" fill="none" stroke="#ABBDD3" stroke-width="3"/>
+<circle cx="64" cy="258" r="5" fill="#728AA7"/>
+<circle cx="64" cy="1800" r="5" fill="#728AA7"/>
+<rect x="126" y="260" width="954" height="1421" rx="18" fill="#FFFFFF" stroke="#CDD8E7" stroke-width="1.5"/>
+<path d="M64 299L113 299" fill="none" stroke="#3249B3" stroke-width="3"/>
+<path d="M113 292L126 299L113 306Z" fill="#3249B3"/>
+<path d="M126 1647L79 1647" fill="none" stroke="#006D61" stroke-width="3" stroke-dasharray="7 6"/>
+<path d="M79 1640L66 1647L79 1654Z" fill="#006D61"/>
+<text x="154" y="307" font-size="26" fill="#142943" class="code" font-weight="700" text-anchor="start" letter-spacing="0">answer_query(query, simplified)</text>
+<text x="155" y="344" font-size="22" fill="#354C69" class="plain" font-weight="400" text-anchor="start" letter-spacing="0">The flag selects the retrieval mode.</text>
+<rect x="543" y="318" width="229" height="34" rx="8" fill="#F3F6FB" stroke="none" stroke-width="1.5"/>
+<text x="657.5" y="342" font-size="19" fill="#354C69" class="code" font-weight="700" text-anchor="middle" letter-spacing="0">False = standard</text>
+<rect x="783" y="318" width="267" height="34" rx="8" fill="#EEF2FF" stroke="none" stroke-width="1.5"/>
+<text x="916.5" y="342" font-size="19" fill="#3249B3" class="code" font-weight="700" text-anchor="middle" letter-spacing="0">True = simplified</text>
+<path d="M168 375L168 1599" fill="none" stroke="#ABBDD3" stroke-width="3"/>
+<circle cx="168" cy="375" r="5" fill="#728AA7"/>
+<circle cx="168" cy="1599" r="5" fill="#728AA7"/>
+<rect x="229" y="377" width="821" height="129" rx="14" fill="#F3F6FB" stroke="#CDD8E7" stroke-width="1.5"/>
+<path d="M168 410L216 410" fill="none" stroke="#3249B3" stroke-width="3"/>
+<path d="M216 403L229 410L216 417Z" fill="#3249B3"/>
+<path d="M229 475L183 475" fill="none" stroke="#006D61" stroke-width="3" stroke-dasharray="7 6"/>
+<path d="M183 468L170 475L183 482Z" fill="#006D61"/>
+<text x="252" y="418" font-size="23" fill="#142943" class="code" font-weight="700" text-anchor="start" letter-spacing="0">check_if_faq_or_product(query, simplified)</text>
+<text x="252" y="450" font-size="21" fill="#354C69" class="plain" font-weight="400" text-anchor="start" letter-spacing="0">The model picks one route. Simplified mode uses a shorter prompt.</text>
+<text x="252" y="483" font-size="21" fill="#006D61" class="plain" font-weight="700" text-anchor="start" letter-spacing="0">“FAQ”, “Product” or None</text>
+<text x="229" y="548" font-size="17" fill="#4B607C" class="plain" font-weight="700" text-anchor="start" letter-spacing="1.6">FOLLOW ONE ROUTE</text>
+<path d="M458 542L1048 542" fill="none" stroke="#CDD8E7" stroke-width="2"/>
+<rect x="229" y="568" width="821" height="176" rx="14" fill="#F7F9FD" stroke="#CDD8E7" stroke-width="1.5"/>
+<path d="M168 600L216 600" fill="none" stroke="#3249B3" stroke-width="3"/>
+<path d="M216 593L229 600L216 607Z" fill="#3249B3"/>
+<path d="M229 713L183 713" fill="none" stroke="#006D61" stroke-width="3" stroke-dasharray="7 6"/>
+<path d="M183 706L170 713L183 720Z" fill="#006D61"/>
+<rect x="252" y="583" width="85" height="34" rx="8" fill="#EEF2FF" stroke="none" stroke-width="1.5"/>
+<text x="294.5" y="607" font-size="19" fill="#3249B3" class="code" font-weight="700" text-anchor="middle" letter-spacing="0">FAQ</text>
+<text x="358" y="608" font-size="22" fill="#142943" class="code" font-weight="700" text-anchor="start" letter-spacing="0">query_on_faq(query, simplified, **kwargs)</text>
+<path d="M630 634L630 686" fill="none" stroke="#CDD8E7" stroke-width="2"/>
+<text x="253" y="649" font-size="17" fill="#4B607C" class="plain" font-weight="700" text-anchor="start" letter-spacing="1.6">STANDARD</text>
+<text x="253" y="679" font-size="21" fill="#354C69" class="plain" font-weight="400" text-anchor="start" letter-spacing="0">Use all six FAQ articles.</text>
+<text x="659" y="649" font-size="17" fill="#3249B3" class="plain" font-weight="700" text-anchor="start" letter-spacing="1.6">SIMPLIFIED</text>
+<text x="659" y="679" font-size="21" fill="#354C69" class="plain" font-weight="400" text-anchor="start" letter-spacing="0">Use the top two MiniLM matches.</text>
+<text x="253" y="721" font-size="21" fill="#006D61" class="plain" font-weight="700" text-anchor="start" letter-spacing="0">params  ·  FAQ prompt and settings</text>
+<rect x="229" y="767" width="821" height="767" rx="14" fill="#F7F9FD" stroke="#CDD8E7" stroke-width="1.5"/>
+<path d="M168 801L216 801" fill="none" stroke="#3249B3" stroke-width="3"/>
+<path d="M216 794L229 801L216 808Z" fill="#3249B3"/>
+<path d="M229 1502L183 1502" fill="none" stroke="#006D61" stroke-width="3" stroke-dasharray="7 6"/>
+<path d="M183 1495L170 1502L183 1509Z" fill="#006D61"/>
+<rect x="252" y="784" width="119" height="34" rx="8" fill="#EEF2FF" stroke="none" stroke-width="1.5"/>
+<text x="311.5" y="808" font-size="19" fill="#3249B3" class="code" font-weight="700" text-anchor="middle" letter-spacing="0">Product</text>
+<text x="391" y="809" font-size="22" fill="#142943" class="code" font-weight="700" text-anchor="start" letter-spacing="0">query_on_products(query, simplified)</text>
+<path d="M269 842L269 1467" fill="none" stroke="#ABBDD3" stroke-width="3"/>
+<circle cx="269" cy="842" r="5" fill="#728AA7"/>
+<circle cx="269" cy="1467" r="5" fill="#728AA7"/>
+<rect x="326" y="837" width="702" height="80" rx="11" fill="#FFFFFF" stroke="#CDD8E7" stroke-width="1.5"/>
+<path d="M269 860L313 860" fill="none" stroke="#3249B3" stroke-width="3"/>
+<path d="M313 853L326 860L313 867Z" fill="#3249B3"/>
+<path d="M326 892L284 892" fill="none" stroke="#006D61" stroke-width="3" stroke-dasharray="7 6"/>
+<path d="M284 885L271 892L284 899Z" fill="#006D61"/>
+<text x="348" y="868" font-size="22" fill="#142943" class="code" font-weight="700" text-anchor="start" letter-spacing="0">decide_task_nature(query, simplified)</text>
+<text x="348" y="900" font-size="21" fill="#006D61" class="plain" font-weight="700" text-anchor="start" letter-spacing="0">task  ·  technical or creative</text>
+<rect x="326" y="932" width="702" height="353" rx="11" fill="#FFFFFF" stroke="#CDD8E7" stroke-width="1.5"/>
+<path d="M269 955L313 955" fill="none" stroke="#3249B3" stroke-width="3"/>
+<path d="M313 948L326 955L313 962Z" fill="#3249B3"/>
+<path d="M326 1259L284 1259" fill="none" stroke="#006D61" stroke-width="3" stroke-dasharray="7 6"/>
+<path d="M284 1252L271 1259L284 1266Z" fill="#006D61"/>
+<text x="348" y="963" font-size="22" fill="#142943" class="code" font-weight="700" text-anchor="start" letter-spacing="0">get_relevant_products_from_query(</text>
+<text x="348" y="991" font-size="22" fill="#142943" class="code" font-weight="700" text-anchor="start" letter-spacing="0">    query, simplified=simplified, limit=3)</text>
+<rect x="347" y="1009" width="660" height="125" rx="8" fill="#F3F6FB" stroke="none" stroke-width="1.5"/>
+<text x="365" y="1040" font-size="16" fill="#4B607C" class="plain" font-weight="700" text-anchor="start" letter-spacing="1.6">STANDARD    /    CATEGORY AND PLAN FILTERS</text>
+<text x="365" y="1076" font-size="21" fill="#142943" class="code" font-weight="700" text-anchor="start" letter-spacing="0">generate_metadata_from_query(query)</text>
+<text x="365" y="1108" font-size="21" fill="#354C69" class="plain" font-weight="400" text-anchor="start" letter-spacing="0">Use its JSON filters, then rank by word overlap.</text>
+<rect x="347" y="1146" width="660" height="85" rx="8" fill="#EEF2FF" stroke="none" stroke-width="1.5"/>
+<text x="365" y="1179" font-size="16" fill="#3249B3" class="plain" font-weight="700" text-anchor="start" letter-spacing="1.6">SIMPLIFIED</text>
+<text x="365" y="1210" font-size="21" fill="#354C69" class="plain" font-weight="400" text-anchor="start" letter-spacing="0">Skip the metadata call. Rank by local MiniLM similarity.</text>
+<text x="348" y="1267" font-size="21" fill="#006D61" class="plain" font-weight="700" text-anchor="start" letter-spacing="0">results  ·  up to three articles</text>
+<rect x="326" y="1300" width="702" height="80" rx="11" fill="#FFFFFF" stroke="#CDD8E7" stroke-width="1.5"/>
+<path d="M269 1323L313 1323" fill="none" stroke="#3249B3" stroke-width="3"/>
+<path d="M313 1316L326 1323L313 1330Z" fill="#3249B3"/>
+<path d="M326 1355L284 1355" fill="none" stroke="#006D61" stroke-width="3" stroke-dasharray="7 6"/>
+<path d="M284 1348L271 1355L284 1362Z" fill="#006D61"/>
+<text x="348" y="1331" font-size="22" fill="#142943" class="code" font-weight="700" text-anchor="start" letter-spacing="0">generate_items_context(results)</text>
+<text x="348" y="1363" font-size="21" fill="#006D61" class="plain" font-weight="700" text-anchor="start" letter-spacing="0">context  ·  retrieved articles as JSON text</text>
+<rect x="326" y="1395" width="702" height="80" rx="11" fill="#FFFFFF" stroke="#CDD8E7" stroke-width="1.5"/>
+<path d="M269 1418L313 1418" fill="none" stroke="#3249B3" stroke-width="3"/>
+<path d="M313 1411L326 1418L313 1425Z" fill="#3249B3"/>
+<path d="M326 1450L284 1450" fill="none" stroke="#006D61" stroke-width="3" stroke-dasharray="7 6"/>
+<path d="M284 1443L271 1450L284 1457Z" fill="#006D61"/>
+<text x="348" y="1426" font-size="22" fill="#142943" class="code" font-weight="700" text-anchor="start" letter-spacing="0">get_params_for_task(task)</text>
+<text x="348" y="1458" font-size="21" fill="#006D61" class="plain" font-weight="700" text-anchor="start" letter-spacing="0">settings  ·  temperature and top_p</text>
+<text x="253" y="1510" font-size="21" fill="#006D61" class="plain" font-weight="700" text-anchor="start" letter-spacing="0">params  ·  product prompt and settings</text>
+<rect x="229" y="1551" width="821" height="58" rx="10" fill="#F3F6FB" stroke="#CDD8E7" stroke-width="1.5"/>
+<rect x="252" y="1563" width="99" height="34" rx="8" fill="#E1E9F4" stroke="none" stroke-width="1.5"/>
+<text x="301.5" y="1587" font-size="19" fill="#354C69" class="code" font-weight="700" text-anchor="middle" letter-spacing="0">None</text>
+<text x="370" y="1587" font-size="21" fill="#354C69" class="plain" font-weight="400" text-anchor="start" letter-spacing="0">Prepare a fallback prompt directly in answer_query.</text>
+<text x="155" y="1655" font-size="21" fill="#006D61" class="plain" font-weight="700" text-anchor="start" letter-spacing="0">params  ·  the selected prompt and settings return to the caller</text>
+<rect x="126" y="1704" width="954" height="118" rx="15" fill="#FFFFFF" stroke="#CDD8E7" stroke-width="1.5"/>
+<path d="M64 1733L113 1733" fill="none" stroke="#3249B3" stroke-width="3"/>
+<path d="M113 1726L126 1733L113 1740Z" fill="#3249B3"/>
+<path d="M126 1794L79 1794" fill="none" stroke="#006D61" stroke-width="3" stroke-dasharray="7 6"/>
+<path d="M79 1787L66 1794L79 1801Z" fill="#006D61"/>
+<text x="154" y="1742" font-size="24" fill="#142943" class="code" font-weight="700" text-anchor="start" letter-spacing="0">generate_with_single_input(**params)</text>
+<text x="155" y="1771" font-size="21" fill="#354C69" class="plain" font-weight="400" text-anchor="start" letter-spacing="0">The caller unpacks the dictionary and sends the final model request.</text>
+<text x="155" y="1802" font-size="21" fill="#006D61" class="plain" font-weight="700" text-anchor="start" letter-spacing="0">Response dictionary  ·  answer text and source IDs</text>
+<rect x="41" y="1846" width="1038" height="108" rx="15" fill="#12243C" stroke="none" stroke-width="1.5"/>
+<text x="68" y="1891" font-size="26" fill="#FFFFFF" class="plain" font-weight="700" text-anchor="start" letter-spacing="0">Hosted model calls</text>
+<text x="68" y="1924" font-size="21" fill="#D8E2F8" class="plain" font-weight="400" text-anchor="start" letter-spacing="0">per question</text>
+<path d="M386 1868L386 1932" fill="none" stroke="#486078" stroke-width="2"/>
+<text x="428" y="1889" font-size="17" fill="#D8E2F8" class="plain" font-weight="700" text-anchor="start" letter-spacing="1.6">STANDARD</text>
+<text x="428" y="1924" font-size="23" fill="#FFFFFF" class="plain" font-weight="700" text-anchor="start" letter-spacing="0">FAQ 2    ·    Product 4</text>
+<path d="M711 1868L711 1932" fill="none" stroke="#486078" stroke-width="2"/>
+<text x="755" y="1889" font-size="17" fill="#90E3D0" class="plain" font-weight="700" text-anchor="start" letter-spacing="1.6">SIMPLIFIED</text>
+<text x="755" y="1924" font-size="23" fill="#FFFFFF" class="plain" font-weight="700" text-anchor="start" letter-spacing="0">FAQ 2    ·    Product 3</text>
+</svg>

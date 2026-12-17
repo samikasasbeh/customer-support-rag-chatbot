@@ -60,6 +60,7 @@ class ModelTests(unittest.TestCase):
             "object": "chat.completion",
             "created": 0,
             "model": body["model"],
+            "usage": getattr(self, "usage", None),
             "choices": [{
                 "index": 0,
                 "finish_reason": "stop",
@@ -99,7 +100,7 @@ class ExerciseTests(ModelTests):
         self.assertEqual(decide_task_nature(EXPORT_QUESTION), "technical")
         self.assertEqual(decide_task_nature("Draft an invitation for my teammate."), "creative")
 
-    def test_get_params_for_task_uses_the_lab_presets(self):
+    def test_get_params_for_task_uses_presets(self):
         self.assertEqual(get_params_for_task("technical"), {"temperature": 0.2, "top_p": 0.3})
         self.assertEqual(get_params_for_task("creative"), {"temperature": 1.0, "top_p": 0.9})
         self.assertEqual(get_params_for_task("unknown"), {"temperature": 0.5, "top_p": 0.5})
@@ -122,7 +123,7 @@ class ExerciseTests(ModelTests):
         for field in ("onboarding", "troubleshooting", "basic", "pro", "null"):
             self.assertIn(field, prompt)
 
-    def test_lab_arguments_reach_the_openai_request(self):
+    def test_arguments_reach_the_openai_request(self):
         self.replies.append("Open Billing, then Invoices. [download-invoice]")
         params = query_on_faq(INVOICE_QUESTION, temperature=0.2, top_p=0.3, max_tokens=60)
         generate_with_single_input(**params)
@@ -134,7 +135,7 @@ class ExerciseTests(ModelTests):
         self.assertEqual(payload["top_p"], 0.3)
         self.assertEqual(payload["messages"], [{"role": "user", "content": params["prompt"]}])
 
-    def test_together_uses_the_lab_model_and_token_field(self):
+    def test_together_uses_the_configured_model_and_token_field(self):
         client, _ = self.model_client.return_value
         self.model_client.return_value = (client, "together")
         self.replies.append("FAQ")
